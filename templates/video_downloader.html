@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+
+{% block title %}YouTube Video İndirici{% endblock %}
+
+{% block content %}
+<div class="yt-page-container">
+
+    <h1>YouTube Video İndirici</h1>
+
+    <div class="yt-form">
+        <input type="text" id="yt-url-input" placeholder="Video URL girin" />
+        <button id="yt-generate-btn">Göster</button>
+    </div>
+
+    <div id="yt-loading" style="display:none;">
+        <p>Video hazırlanıyor...</p>
+        <p style="font-size:0.8rem; color:#ff6666; margin-top:5px;">
+            Bu işlem video uzunluğuna bağlı olarak birkaç dakika sürebilir.
+        </p>
+    </div>
+
+    <div id="yt-result" style="display:none;" class="video-frame">
+        </div>
+
+</div>
+
+<style>
+/* Genel sayfa yapısı */
+.yt-page-container {
+    max-height: calc(100vh - 90px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding-top: 50px;
+    background-color: #000;
+    color: #ff0033;
+    text-align: center;
+}
+
+.yt-page-container h1 {
+    font-size: 2rem;
+    margin-bottom: 30px;
+    text-shadow: 0 0 10px #ff0033;
+}
+
+/* Giriş formu */
+.yt-form {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: 30px;
+}
+
+#yt-url-input {
+    padding: 12px;
+    width: 400px;
+    border-radius: 10px;
+    border: 2px solid #ff0033;
+    background: #000;
+    color: #ff0033;
+    font-size: 1rem;
+    outline: none;
+}
+
+#yt-generate-btn {
+    padding: 12px 25px;
+    border-radius: 10px;
+    border: 2px solid #ff0033;
+    background: #000;
+    color: #ff0033;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+}
+
+#yt-generate-btn:hover {
+    box-shadow: 0 0 20px #ff1a40;
+    color: #ff1a40;
+}
+
+#yt-loading p {
+    font-size: 1.2rem;
+    text-shadow: 0 0 10px #ff0033;
+}
+
+/* 🔥 Video Frame - tam hizalı ve sıfır boşluk */
+.video-frame {
+    position: relative;
+    width: 100%;
+    max-width: 1000px;
+    border-radius: 15px;
+    overflow: hidden;
+    margin-top: 20px;
+    background: #000;
+    aspect-ratio: 16/9;
+
+    /* Kenarlarda parlayan sınır */
+    box-shadow: 0 0 20px #ff0033;
+    border: 2px solid #ff0033;
+}
+
+/* Video veya iframe frame'e tamamen oturur */
+.video-frame video,
+.video-frame iframe {
+    width: 100%;
+    height: 100%;
+    object-fit: cover; /* Frame dolsun, bazı kısımlar kırpılabilir */
+    border: none;
+    display: block;
+    position: absolute; /* Ana çerçeveye göre tam oturur */
+    top: 0;
+    left: 0;
+}
+</style>
+
+<script>
+const ytInput = document.getElementById('yt-url-input');
+const ytBtn = document.getElementById('yt-generate-btn');
+const ytLoading = document.getElementById('yt-loading');
+const ytResult = document.getElementById('yt-result');
+
+async function generateVideo() {
+    const url = ytInput.value.trim();
+    if (!url) return alert("Lütfen bir URL girin.");
+
+    ytResult.style.display = "none";
+    ytLoading.style.display = "block";
+
+    try {
+        const formData = new FormData();
+        formData.append("url", url);
+
+        const response = await fetch("/api/video_downloader", {
+            method: "POST",
+            body: formData,
+        });
+
+        if (!response.ok) throw new Error("Video URL alınamadı.");
+
+        const videoUrl = await response.text();
+
+        // Önceki video/iframe varsa kaldır
+        ytResult.querySelectorAll('video, iframe').forEach(e => e.remove());
+
+        // Yeni video veya iframe ekle
+        if (videoUrl.match(/\.(mp4|webm|ogg)(\?.*)?$/i)) {
+            const videoElem = document.createElement('video');
+            videoElem.controls = true;
+            videoElem.src = videoUrl;
+            ytResult.appendChild(videoElem);
+        } else {
+            const iframeElem = document.createElement('iframe');
+            iframeElem.src = videoUrl;
+            iframeElem.frameBorder = '0';
+            iframeElem.allowFullscreen = true;
+            ytResult.appendChild(iframeElem);
+        }
+
+        ytLoading.style.display = "none";
+        ytResult.style.display = "block"; // Düzeltilmiş: 'flex' yerine 'block' kullanıldı.
+
+    } catch (err) {
+        alert("Hata: " + err.message);
+        ytLoading.style.display = "none";
+    }
+}
+
+// Buton click
+ytBtn.addEventListener('click', generateVideo);
+
+// Enter ile submit
+ytInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') generateVideo();
+});
+</script>
+{% endblock %}

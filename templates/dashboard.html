@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Ana Sayfa{% endblock %}
+
+{% block content %}
+<div class="main-container">
+    <a href="{{ url_for('qrcode_tool') }}" class="neon-box">QR Code</a>
+    <a href="{{ url_for('video_downloader') }}" class="neon-box">Video indirici</a>
+    <a href="{{ url_for('qrcode_tool') }}" class="neon-box">Araç 3</a>
+    <a href="{{ url_for('qrcode_tool') }}" class="neon-box">Araç 4</a>
+</div>
+
+<style>
+.main-container {
+  width: 100%;
+  height: calc(100vh - 90px); /* navbar yüksekliği çıkar */
+  display: grid;
+  grid-template-columns: repeat(2, 200px);
+  grid-template-rows: repeat(2, 200px);
+  gap: 60px;
+  justify-content: center;
+  align-content: center;
+  background: #000;
+}
+
+.neon-box {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-decoration: none;
+  color: #ff0033;
+  font-size: 1.2rem;
+  background: #000;
+  border: 2px solid #ff0033;
+  border-radius: 15px;
+  box-shadow: 0 0 12px #ff0033, inset 0 0 10px #ff0033;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.neon-box:hover {
+  box-shadow: 0 0 20px #ff1a40, 0 0 40px #ff1a40, inset 0 0 20px #ff1a40;
+  transform: scale(1.05);
+  color: #ff1a40;
+}
+</style>
+{% endblock %}

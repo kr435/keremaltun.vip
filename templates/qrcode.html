@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}QR Code Oluşturucu{% endblock %}
+
+{% block content %}
+<div class="qr-page-container">
+
+  <!-- Başlık -->
+  <h1>QR Code Oluşturucu</h1>
+
+  <!-- URL Giriş Formu -->
+  <div class="qr-form">
+    <input type="text" id="url-input" placeholder="URL girin" />
+    <button id="generate-btn">Oluştur</button>
+  </div>
+
+  <!-- Yükleniyor -->
+  <div id="loading" style="display:none;">
+    <p>QR Code oluşturuluyor...</p>
+  </div>
+
+  <!-- QR Code ve İndir -->
+  <div id="qr-result" style="display:none;">
+    <img id="qr-image" src="" alt="QR Code" />
+    <a id="download-btn" href="" download="qrcode.png">
+      <button>İndir</button>
+    </a>
+  </div>
+
+</div>
+
+<style>
+/* Sayfa container */
+.qr-page-container {
+  max-height: calc(100vh - 90px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding-top: 50px;
+  background-color: #000;
+  color: #ff0033;
+  text-align: center;
+}
+
+/* Başlık */
+.qr-page-container h1 {
+  font-size: 2rem;
+  margin-bottom: 30px;
+  text-shadow: 0 0 10px #ff0033;
+}
+
+/* Form alanı */
+.qr-form {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-bottom: 30px;
+}
+
+#url-input {
+  padding: 12px;
+  width: 350px;
+  border-radius: 10px;
+  border: 2px solid #ff0033;
+  background: #000;
+  color: #ff0033;
+  font-size: 1rem;
+  outline: none;
+}
+
+#generate-btn {
+  padding: 12px 25px;
+  border-radius: 10px;
+  border: 2px solid #ff0033;
+  background: #000;
+  color: #ff0033;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: all 0.3s ease;
+}
+
+#generate-btn:hover {
+  box-shadow: 0 0 20px #ff1a40;
+  color: #ff1a40;
+}
+
+/* Yükleniyor */
+#loading p {
+  font-size: 1.2rem;
+  text-shadow: 0 0 10px #ff0033;
+  margin-top: 20px;
+}
+
+/* QR code alanı */
+#qr-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 20px;
+}
+
+#qr-result img {
+  width: 350px;
+  height: 350px;
+  border: 2px solid #ff0033;
+  border-radius: 15px;
+  box-shadow: 0 0 20px #ff0033;
+}
+
+/* İndir butonu */
+#download-btn button {
+  margin-top: 20px;
+  padding: 12px 25px;
+  border-radius: 10px;
+  border: 2px solid #ff0033;
+  background: #000;
+  color: #ff0033;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: all 0.3s ease;
+}
+
+#download-btn button:hover {
+  box-shadow: 0 0 20px #ff1a40;
+  color: #ff1a40;
+}
+</style>
+
+<script>
+// Elementleri seç
+const urlInput = document.getElementById('url-input');
+const generateBtn = document.getElementById('generate-btn');
+const loading = document.getElementById('loading');
+const qrResult = document.getElementById('qr-result');
+const qrImage = document.getElementById('qr-image');
+const downloadBtn = document.getElementById('download-btn');
+
+// QR oluşturma fonksiyonu
+async function generateQR() {
+  const url = urlInput.value.trim();
+  if (!url) return alert("Lütfen bir URL girin.");
+
+  // Yükleniyor göster
+  qrResult.style.display = "none";
+  loading.style.display = "block";
+
+  try {
+    // Flask API'ye POST isteği gönder
+    const formData = new FormData();
+    formData.append("data", url);
+
+    const response = await fetch("/api/qr", {
+      method: "POST",
+      body: formData,
+    });
+
+    if (!response.ok) {
+      throw new Error("Sunucu hatası");
+    }
+
+    // Dönen resmi blob olarak al
+    const blob = await response.blob();
+    const qrUrl = URL.createObjectURL(blob);
+
+    // Görseli ve indir linkini ayarla
+    qrImage.src = qrUrl;
+    downloadBtn.href = qrUrl;
+    downloadBtn.download = "qrcode.png";
+
+  } catch (err) {
+    alert("QR kod oluşturulamadı: " + err.message);
+  } finally {
+    loading.style.display = "none";
+    qrResult.style.display = "flex";
+  }
+}
+
+// Buton click
+generateBtn.addEventListener('click', generateQR);
+
+// Enter ile submit
+urlInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') generateQR();
+});
+</script>
+{% endblock %}
